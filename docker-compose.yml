@@ -1,0 +1,13 @@
+version: "3.7"
+
+services:
+
+  dev:
+    build: .
+    environment:
+      COMPOSE_CONVERT_WINDOWS_PATHS: 1
+    volumes:
+      - .:/app/
+    ports:
+      - 8888:8888
+    command: tail -f /dev/null

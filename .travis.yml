@@ -1,0 +1,15 @@
+dist: bionic
+language: python
+cache: pip
+env:
+  - PIP_USE_MIRRORS=true
+python:
+  - "3.6"
+  - "3.7"
+  - "3.8"
+install: pip install -r test-requirements.txt
+script:
+  - flake8 ./
+  - pydocstyle ./
+  - mypy ./
+  - python setup.py test

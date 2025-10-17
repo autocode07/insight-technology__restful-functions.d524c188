@@ -1,0 +1,8 @@
+flake8
+mypy
+pydocstyle
+pytest
+pytest-cov
+pytest-runner
+pytest-aiohttp
+requests

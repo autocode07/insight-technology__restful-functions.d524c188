@@ -31,6 +31,28 @@ class TryForkResult:
 class FunctionManager:
     """A facade class."""
 
+    def terminate_function(self, function_name: str):
+        self._process_manager.terminate_function(function_name)
+        self._task_store.terminate_function(function_name)
+
+    def get_current_number_of_execution(self, function_name: str) -> Optional[int]:
+        if function_name not in self._function_definitions:
+            return None
+        return self._task_store.get_current_count(function_name)
+
+    def terminate_task(self, task_id: str):
+        self._process_manager.terminate_task(task_id)
+        self._task_store.terminate_task(task_id)
+
+    def list_task_info(self, function_name: str) -> List[TaskInfo]:
+        return self._task_store.list_task_info(function_name)
+
+    async def terminate_timeout_processes_coro(self):
+        """Terminate Timeout Processes. coroutine."""
+        while True:
+            self.terminate_timeout_process_impl()
+            await asyncio.sleep(self._polling_timeout_process_interval)
+
     def __init__(
             self,
             task_store_settings: TaskStoreSettings = TaskStoreSettings(),
@@ -48,9 +70,49 @@ class FunctionManager:
 
         self._logger = get_logger(self.__class__.__name__, debug=debug)
 
+    def get_task_info(self, task_id: str) -> Optional[TaskInfo]:
+        return self._task_store.get_task_info(task_id)
+
+    def launch_function(self, function_name: str, func_args: Dict[str, Any]) -> TryForkResult:
+        func_def = self._function_definitions[function_name]
+
+        task_id = str(uuid4())
+        jobnized_func = self._job_decorator(func_def.func, task_id)
+
+        if func_def.max_concurrency != 0 and self._task_store.get_current_count(function_name) >= func_def.max_concurrency:
+            return TryForkResult(
+                False,
+                f'Over Max Concurrency {func_def.max_concurrency}',
+                ''
+            )
+
+        self._task_store.initialize_task(task_id, func_def.function_name, func_def.timeout)
+        self._process_manager.fork_process(jobnized_func, func_args, task_id)
+
+        return TryForkResult(
+            True,
+            '',
+            task_id
+        )
+
+    def terminate_timeout_process_impl(self):
+        for task in self._task_store.list_timeout_task_info():
+            self._process_manager.terminate_task(task.task_id)
+            self._task_store.terminate_timeout_task(task.task_id)
+
     @property
     def definitions(self):
         return self._function_definitions
+
+    def terminate_processes(self):
+        """Terminate processes."""
+        for name in self._function_definitions:
+            self._task_store.terminate_function(name)
+        self._process_manager.terminate_processes()
+
+    def join_processes(self):
+        """Graceful shutdown."""
+        self._process_manager.join_processes()
 
     def add_function(
             self,
@@ -114,65 +176,3 @@ class FunctionManager:
                     task_store.finish_task(task_id, e)
 
         return wrapper
-
-    def launch_function(self, function_name: str, func_args: Dict[str, Any]) -> TryForkResult:
-        func_def = self._function_definitions[function_name]
-
-        task_id = str(uuid4())
-        jobnized_func = self._job_decorator(func_def.func, task_id)
-
-        if func_def.max_concurrency != 0 and self._task_store.get_current_count(function_name) >= func_def.max_concurrency:
-            return TryForkResult(
-                False,
-                f'Over Max Concurrency {func_def.max_concurrency}',
-                ''
-            )
-
-        self._task_store.initialize_task(task_id, func_def.function_name, func_def.timeout)
-        self._process_manager.fork_process(jobnized_func, func_args, task_id)
-
-        return TryForkResult(
-            True,
-            '',
-            task_id
-        )
-
-    def get_task_info(self, task_id: str) -> Optional[TaskInfo]:
-        return self._task_store.get_task_info(task_id)
-
-    def get_current_number_of_execution(self, function_name: str) -> Optional[int]:
-        if function_name not in self._function_definitions:
-            return None
-        return self._task_store.get_current_count(function_name)
-
-    def list_task_info(self, function_name: str) -> List[TaskInfo]:
-        return self._task_store.list_task_info(function_name)
-
-    def terminate_task(self, task_id: str):
-        self._process_manager.terminate_task(task_id)
-        self._task_store.terminate_task(task_id)
-
-    def terminate_function(self, function_name: str):
-        self._process_manager.terminate_function(function_name)
-        self._task_store.terminate_function(function_name)
-
-    def join_processes(self):
-        """Graceful shutdown."""
-        self._process_manager.join_processes()
-
-    def terminate_processes(self):
-        """Terminate processes."""
-        for name in self._function_definitions:
-            self._task_store.terminate_function(name)
-        self._process_manager.terminate_processes()
-
-    def terminate_timeout_process_impl(self):
-        for task in self._task_store.list_timeout_task_info():
-            self._process_manager.terminate_task(task.task_id)
-            self._task_store.terminate_timeout_task(task.task_id)
-
-    async def terminate_timeout_processes_coro(self):
-        """Terminate Timeout Processes. coroutine."""
-        while True:
-            self.terminate_timeout_process_impl()
-            await asyncio.sleep(self._polling_timeout_process_interval)

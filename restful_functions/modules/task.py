@@ -70,12 +70,13 @@ class TaskInfo:
         return self.status == TaskStatus.FAILED or self.status == TaskStatus.TIMEOUT
 
     def to_dict(self):
+        """TODO: Implement this function"""
         return {
             'task_id': self.task_id,
             'function_name': self.function_name,
-            'status': self.status.name,
-            'result': self.result,
-            }
+            'status': self.status.value,
+            'result': self.result
+        }
 
 
 class TaskStore:

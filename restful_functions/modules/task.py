@@ -234,9 +234,6 @@ class SQLiteTaskStore(TaskStore):
             (task_id,)).fetchall()
         conn.close()
 
-        if len(ret) == 0:
-            return None
-
         return TaskInfo(
             task_id,
             ret[0][1],

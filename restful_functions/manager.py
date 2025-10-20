@@ -103,15 +103,7 @@ class FunctionManager:
 
         @functools.wraps(func)
         def wrapper(job_args: Dict[str, Any]):
-            try:
-                logger = get_logger(task_id, logger_factory=multiprocessing.get_logger)
-                task_store = task_store_factory(self._task_store_settings, False, logger=logger)
-                ret = func(**job_args)
-                task_store.finish_task(task_id, ret)
-            except Exception as e:
-                self._logger.debug(e)
-                if task_store:
-                    task_store.finish_task(task_id, e)
+            pass
 
         return wrapper
 

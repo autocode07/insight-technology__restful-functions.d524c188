@@ -100,7 +100,29 @@ class TaskStore:
         raise NotImplementedError
 
     def list_timeout_task_info(self) -> List[TaskInfo]:
-        raise NotImplementedError
+        self._refresh_tasks()
+
+        current_unix_time = int(datetime.datetime
+                                .now(datetime.timezone.utc)
+                                .timestamp())
+
+        conn = self._get_db()
+        cur = conn.cursor()
+        ret = cur.execute(
+            SQLiteTaskStore._LIST_TIMEOUT_TASK_SQL,
+            (current_unix_time,)).fetchall()
+        conn.close()
+
+        info_list = []
+        for row in ret:
+            info_list.append(TaskInfo(
+                row[0],
+                row[1],
+                TaskStatus[row[2]],
+                json.loads(row[3]),
+            ))
+
+        return info_list
 
     def terminate_timeout_task(self, task_id: str):
         raise NotImplementedError

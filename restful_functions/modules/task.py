@@ -179,34 +179,7 @@ class SQLiteTaskStore(TaskStore):
         conn.close()
 
     def finish_task(self, task_id: str, result: Any):
-        if isinstance(result, Exception):
-            status = TaskStatus.FAILED
-            result_obj = str(result)
-        else:
-            status = TaskStatus.DONE
-            result_obj = result
-
-        current_unix_time = int(datetime.datetime
-                                .now(datetime.timezone.utc)
-                                .timestamp())
-        expired = current_unix_time + self._expired
-
-        try:
-            store_data = json.dumps(result_obj)
-        except Exception:
-            self._logger.warn('result object is not json serializable')
-            store_data = json.dumps({})
-
-        conn = self._get_db()
-        cur = conn.cursor()
-        cur.execute(SQLiteTaskStore._FINISH_TASK_SQL, (
-            status.name,
-            store_data,
-            expired,
-            task_id,
-        ))
-        conn.commit()
-        conn.close()
+        raise NotImplementedError
 
     def terminate_timeout_task(self, task_id: str):
         current_unix_time = int(datetime.datetime

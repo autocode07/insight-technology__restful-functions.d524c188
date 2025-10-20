@@ -225,24 +225,7 @@ class SQLiteTaskStore(TaskStore):
         conn.close()
 
     def get_task_info(self, task_id: str) -> Optional[TaskInfo]:
-        self._refresh_tasks()
-
-        conn = self._get_db()
-        cur = conn.cursor()
-        ret = cur.execute(
-            SQLiteTaskStore._GET_TASK_INFO_SQL,
-            (task_id,)).fetchall()
-        conn.close()
-
-        if len(ret) == 0:
-            return None
-
-        return TaskInfo(
-            task_id,
-            ret[0][1],
-            TaskStatus[ret[0][2]],
-            json.loads(ret[0][3]),
-        )
+        raise NotImplementedError
 
     def get_current_count(self, function_name: str) -> int:
         conn = self._get_db()

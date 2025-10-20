@@ -15,14 +15,6 @@ class ProcessInfo:
 class ProcessManager:
     """プロセス管理."""
 
-    def __init__(self, *, logger: Optional[logging.Logger] = None):
-        self._process_info_list: Dict[str, ProcessInfo] = {}  # task_id, ProcessInfo
-
-        if logger is None:
-            self._logger = logging.getLogger('ProcessManager')
-        else:
-            self._logger = logger
-
     def fork_process(
             self,
             jobnized_func: Callable,
